@@ -1,11 +1,12 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Users, BarChart3, Settings } from "lucide-react";
+import { LayoutDashboard, Users, BarChart3, Database, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/users", label: "Users", icon: Users, end: false },
   { to: "/reports", label: "Reports", icon: BarChart3, end: false },
+  { to: "/data", label: "Data", icon: Database, end: false },
   { to: "/settings", label: "Settings", icon: Settings, end: false },
 ];
 
