@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Inbox Action Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:           #f9f9f7;
+    --surface-1:      #fcfcfb;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11, 11, 11, 0.10);
+    --track:          #f0efec;
+    --series-1:       #2a78d6;
+    --status-good:     #0ca30c;
+    --status-warning:  #fab219;
+    --status-serious:  #ec835a;
+    --status-critical: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:           #0d0d0d;
+      --surface-1:      #1a1a19;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255, 255, 255, 0.10);
+      --track:          #262624;
+      --series-1:       #3987e5;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:           #0d0d0d;
+    --surface-1:      #1a1a19;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255, 255, 255, 0.10);
+    --track:          #262624;
+    --series-1:       #3987e5;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  header.page { margin-bottom: 28px; }
+  h1 { font-size: 22px; font-weight: 650; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .meta { color: var(--text-secondary); font-size: 13px; }
+  .meta code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; background: var(--track); padding: 1px 5px; border-radius: 4px;
+  }
+
+  .banner {
+    display: none; margin: 0 0 20px; padding: 10px 14px;
+    border: 1px solid var(--status-critical); border-left-width: 3px; border-radius: 6px;
+    background: var(--surface-1); color: var(--text-primary); font-size: 13px;
+  }
+  .banner.show { display: block; }
+
+  section { margin-bottom: 32px; }
+  h2 {
+    font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-muted); margin: 0 0 12px;
+  }
+
+  /* KPI row */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .tile {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .tile .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+  .tile .value { font-size: 34px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .tile .sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* Category bars — single sequential hue, length carries magnitude */
+  .chart { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 12px; padding: 5px 0; }
+  .bar-row + .bar-row { border-top: 1px solid var(--gridline); }
+  .bar-label { font-size: 13px; color: var(--text-secondary); text-align: right; }
+  .bar-track { background: var(--track); border-radius: 4px; height: 14px; position: relative; }
+  .bar-fill {
+    background: var(--series-1); height: 100%;
+    border-radius: 0 4px 4px 0; min-width: 2px;
+    transition: opacity 120ms ease;
+  }
+  .bar-row:hover .bar-fill { opacity: 0.82; }
+  .bar-value { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+
+  /* Status chips — colour never carries meaning alone: icon + word, always */
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    font-size: 12px; font-weight: 550; color: var(--text-primary);
+  }
+  .chip svg { width: 13px; height: 13px; flex: none; }
+  .chip.urgent svg { color: var(--status-critical); }
+  .chip.high   svg { color: var(--status-serious); }
+  .chip.normal svg { color: var(--text-muted); }
+  .chip.low    svg { color: var(--text-muted); }
+  .chip.review svg { color: var(--status-warning); }
+  .chip.clear  svg { color: var(--status-good); }
+
+  /* Action list */
+  .actions { display: flex; flex-direction: column; gap: 8px; }
+  .action {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-left: 3px solid var(--baseline); border-radius: 8px; padding: 12px 14px;
+  }
+  .action.urgent { border-left-color: var(--status-critical); }
+  .action.high   { border-left-color: var(--status-serious); }
+  .action .what { font-weight: 550; margin-bottom: 4px; }
+  .action .ctx { font-size: 12px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .due { font-variant-numeric: tabular-nums; }
+
+  /* Table view */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 12px; vertical-align: top; }
+  th {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted); border-bottom: 1px solid var(--baseline); white-space: nowrap;
+  }
+  td { border-top: 1px solid var(--gridline); }
+  tbody tr:hover { background: var(--track); }
+  .subject { font-weight: 550; }
+  .summary { color: var(--text-secondary); font-size: 12px; }
+  .nowrap { white-space: nowrap; }
+  .empty { color: var(--text-muted); font-style: italic; padding: 8px 0; }
+  footer { margin-top: 40px; color: var(--text-muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner" id="mismatch"></div>
+
+  <header class="page">
+    <h1>Inbox Action Dashboard</h1>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section>
+    <h2>Messages by category</h2>
+    <div class="chart" id="categories"></div>
+  </section>
+
+  <section>
+    <h2>Actions</h2>
+    <div class="actions" id="actions"></div>
+  </section>
+
+  <section>
+    <h2>All analyzed messages</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Received</th><th>From</th><th>Subject</th>
+            <th>Category</th><th>Priority</th><th>Deadline</th><th>Review</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<script id="inbox-data" type="application/json">
+__INBOX_ANALYSIS_JSON__
+</script>
+
+<script>
+(function () {
+  var ICONS = {
+    urgent: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="7"/><rect x="7.1" y="3.6" width="1.8" height="5.4" rx="0.9" fill="var(--surface-1)"/><circle cx="8" cy="11.6" r="1.05" fill="var(--surface-1)"/></svg>',
+    high:   '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.6 15.2 14H0.8L8 1.6Z"/></svg>',
+    normal: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="4"/></svg>',
+    low:    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="3.6"/></svg>',
+    review: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0.9 15.4 13.9H0.6L8 0.9Z"/><rect x="7.1" y="5" width="1.8" height="4.6" rx="0.9" fill="var(--surface-1)"/><circle cx="8" cy="11.7" r="1" fill="var(--surface-1)"/></svg>',
+    clear:  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 8.4 6.3 12 13.2 4.4"/></svg>'
+  };
+  var PRIORITY_ORDER = { urgent: 0, high: 1, normal: 2, low: 3 };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function chip(kind, label) {
+    return '<span class="chip ' + esc(kind) + '">' + (ICONS[kind] || ICONS.normal) +
+           "<span>" + esc(label) + "</span></span>";
+  }
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d)) return esc(iso);
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+           " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  }
+
+  var raw = document.getElementById("inbox-data").textContent;
+  var data;
+  try {
+    data = JSON.parse(raw);
+  } catch (e) {
+    document.getElementById("meta").textContent =
+      "Could not parse inbox-analysis.json — the dashboard was generated without valid data.";
+    return;
+  }
+
+  var messages = Array.isArray(data.messages) ? data.messages : [];
+  var req = data.request || {};
+
+  document.getElementById("meta").innerHTML =
+    "Generated " + esc(fmtDate(data.generatedAt)) +
+    " · source <code>" + esc(data.source || "unknown") + "</code>" +
+    (req.query ? " · query <code>" + esc(req.query) + "</code>" : "") +
+    (req.limit ? " · limit " + esc(req.limit) : "");
+
+  /* Recompute every headline number from `messages`, then compare against the
+     counts recorded in the analysis file. A mismatch is shown, never hidden. */
+  var actionableMsgs = messages.filter(function (m) { return (m.actions || []).length > 0; });
+  var derived = {
+    analyzed: messages.length,
+    actionable: actionableMsgs.length,
+    urgent: messages.filter(function (m) { return m.priority === "urgent"; }).length,
+    needsReview: messages.filter(function (m) { return m.needsReview === true; }).length
+  };
+  var stated = data.counts || {};
+  var drift = Object.keys(derived).filter(function (k) {
+    return typeof stated[k] === "number" && stated[k] !== derived[k];
+  });
+  if (drift.length) {
+    var banner = document.getElementById("mismatch");
+    banner.className = "banner show";
+    banner.innerHTML = "<strong>Count mismatch.</strong> The dashboard recomputed " +
+      drift.map(function (k) {
+        return esc(k) + " = " + derived[k] + " (analysis file says " + esc(stated[k]) + ")";
+      }).join(", ") + ". The recomputed values are shown below.";
+  }
+
+  var totalActions = messages.reduce(function (n, m) { return n + (m.actions || []).length; }, 0);
+  var deadlines = messages.reduce(function (n, m) {
+    return n + (m.actions || []).filter(function (a) { return a.deadline; }).length;
+  }, 0);
+
+  document.getElementById("kpis").innerHTML = [
+    { label: "Analyzed", value: derived.analyzed, sub: "messages triaged" },
+    { label: "Actionable", value: derived.actionable, sub: totalActions + " extracted action" + (totalActions === 1 ? "" : "s") },
+    { label: "Urgent", value: derived.urgent, sub: deadlines + " with a stated deadline" },
+    { label: "Needs review", value: derived.needsReview, sub: "classified with low confidence" }
+  ].map(function (t) {
+    return '<div class="tile"><div class="label">' + esc(t.label) + "</div>" +
+           '<div class="value">' + esc(t.value) + "</div>" +
+           '<div class="sub">' + esc(t.sub) + "</div></div>";
+  }).join("");
+
+  var cats = Array.isArray(data.categories) && data.categories.length
+    ? data.categories.slice()
+    : (function () {
+        var tally = {};
+        messages.forEach(function (m) {
+          var k = m.category || "uncategorized";
+          tally[k] = (tally[k] || 0) + 1;
+        });
+        return Object.keys(tally).map(function (k) { return { name: k, count: tally[k] }; });
+      })();
+  cats.sort(function (a, b) { return b.count - a.count; });
+  var max = cats.reduce(function (n, c) { return Math.max(n, c.count); }, 0) || 1;
+  document.getElementById("categories").innerHTML = cats.length
+    ? cats.map(function (c) {
+        var pct = Math.round((c.count / max) * 100);
+        var share = derived.analyzed ? Math.round((c.count / derived.analyzed) * 100) : 0;
+        return '<div class="bar-row" title="' + esc(c.name) + ": " + esc(c.count) +
+               " of " + derived.analyzed + " (" + share + '%)">' +
+               '<div class="bar-label">' + esc(c.name) + "</div>" +
+               '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+               '<div class="bar-value">' + esc(c.count) + "</div></div>";
+      }).join("")
+    : '<div class="empty">No categories.</div>';
+
+  var flat = [];
+  messages.forEach(function (m) {
+    (m.actions || []).forEach(function (a) { flat.push({ m: m, a: a }); });
+  });
+  flat.sort(function (x, y) {
+    var p = (PRIORITY_ORDER[x.m.priority] ?? 9) - (PRIORITY_ORDER[y.m.priority] ?? 9);
+    if (p !== 0) return p;
+    if (x.a.deadline && y.a.deadline) return x.a.deadline < y.a.deadline ? -1 : 1;
+    if (x.a.deadline) return -1;
+    if (y.a.deadline) return 1;
+    return 0;
+  });
+  document.getElementById("actions").innerHTML = flat.length
+    ? flat.map(function (f) {
+        var pr = f.m.priority || "normal";
+        var from = (f.m.from && (f.m.from.name || f.m.from.address)) || "unknown sender";
+        return '<div class="action ' + esc(pr) + '">' +
+          '<div class="what">' + esc(f.a.what) + "</div>" +
+          '<div class="ctx">' + chip(pr, pr) +
+            "<span>" + esc(from) + "</span>" +
+            '<span>“' + esc(f.m.subject || "(no subject)") + '”</span>' +
+            '<span class="due">due ' + esc(f.a.deadline || "—") + "</span>" +
+            (f.m.needsReview ? chip("review", "needs review") : "") +
+          "</div></div>";
+      }).join("")
+    : '<div class="empty">No actions were extracted from these messages.</div>';
+
+  document.getElementById("rows").innerHTML = messages.length
+    ? messages.map(function (m) {
+        var pr = m.priority || "normal";
+        var acts = m.actions || [];
+        var due = acts.map(function (a) { return a.deadline; }).filter(Boolean).sort()[0];
+        var from = (m.from && (m.from.name || m.from.address)) || "—";
+        return "<tr>" +
+          '<td class="nowrap">' + esc(fmtDate(m.date)) + "</td>" +
+          "<td>" + esc(from) + "</td>" +
+          '<td><div class="subject">' + esc(m.subject || "(no subject)") + "</div>" +
+            (m.summary ? '<div class="summary">' + esc(m.summary) + "</div>" : "") + "</td>" +
+          "<td>" + esc(m.category || "—") + "</td>" +
+          '<td class="nowrap">' + chip(pr, pr) + "</td>" +
+          '<td class="nowrap due">' + esc(due || "—") + "</td>" +
+          '<td class="nowrap">' +
+            (m.needsReview ? chip("review", m.reviewReason ? "review" : "review") : chip("clear", "ok")) +
+          "</td>" +
+        "</tr>";
+      }).join("")
+    : '<tr><td colspan="7" class="empty">No messages analyzed.</td></tr>';
+
+  document.getElementById("footer").textContent =
+    "Read-only view. Summaries only — no message bodies or attachments are stored in this file.";
+})();
+</script>
+</body>
+</html>

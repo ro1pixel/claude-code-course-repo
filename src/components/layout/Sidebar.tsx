@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Users, BarChart3, Database, Settings } from "lucide-react";
+import { LayoutDashboard, Users, BarChart3, Database, Inbox, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: "/users", label: "Users", icon: Users, end: false },
   { to: "/reports", label: "Reports", icon: BarChart3, end: false },
   { to: "/data", label: "Data", icon: Database, end: false },
+  { to: "/inbox", label: "Inbox", icon: Inbox, end: false },
   { to: "/settings", label: "Settings", icon: Settings, end: false },
 ];
 

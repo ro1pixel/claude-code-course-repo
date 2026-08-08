@@ -27,3 +27,6 @@ pnpm-debug.log*
 
 # Facilitator-only answer key — must NEVER reach participant clones
 FACILITATOR.md
+
+# Generated inbox dashboard output — real email data, must NEVER be committed
+.inbox/
