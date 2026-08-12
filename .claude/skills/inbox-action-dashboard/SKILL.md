@@ -1,7 +1,7 @@
 ---
 name: inbox-action-dashboard
-description: Triage the 50-message DEMO corpus into a categorized, prioritized action dashboard — writes inbox-analysis.json plus a self-contained inbox-dashboard.html. Reads only DEMO-marked demo mail, never the real inbox. Read-only. Invoke with /inbox-action-dashboard [time-range or email-count].
-disable-model-invocation: true
+description: Triage the seeded 50-message DEMO corpus into a categorized, prioritized action dashboard. Use when asked to analyze or summarize the demo inbox, refresh the Inbox Action Dashboard, or produce a demo email action report. Writes inbox-analysis.json plus inbox-dashboard.html, reads only DEMO-marked drafts, and never reads or modifies the real inbox.
+disable-model-invocation: false
 argument-hint: "[time-range or email-count]"
 ---
 
@@ -9,7 +9,11 @@ argument-hint: "[time-range or email-count]"
 
 ## Input
 
-$ARGUMENTS
+When invoked directly as `/inbox-action-dashboard`, use `$ARGUMENTS`.
+
+When this Skill is preloaded into a subagent, use the delegated task's requested
+time range or email count as the input. If the delegated task supplies neither,
+use the whole 50-message DEMO corpus.
 
 Interpret it as either a **time range** (`today`, `last 3 days`, `this week`)
 or an **email count** (`10`, `last 30 emails`). Empty input means: the whole
@@ -289,11 +293,27 @@ otherwise break out of the data block.
 
 ## Output
 
-Report, in this order:
+Return only this compact handoff block after a successful run:
 
-1. Path to `inbox-analysis.json`
-2. Path to `inbox-dashboard.html`
-3. A three-line summary: **N analyzed · N actionable · N urgent · N need
-   review**, then the single most time-critical action, then anything that
-   degraded the run (fewer than 50 drafts returned, envelopes that failed to
-   parse, a date window that excluded messages).
+```text
+INBOX_ACTION_DASHBOARD_RESULT
+status: success
+analysisPath: <absolute path to inbox-analysis.json>
+dashboardPath: <absolute path to inbox-dashboard.html>
+counts: <N analyzed · N actionable · N urgent · N need review>
+topAction: <single most time-critical action, or none>
+degraded: <what reduced confidence or completeness, or none>
+```
+
+If a prerequisite is missing or the run must stop, return only:
+
+```text
+INBOX_ACTION_DASHBOARD_RESULT
+status: blocked
+reason: <specific missing prerequisite or safety boundary>
+nextStep: <one concrete action the user must take>
+```
+
+Do not include raw message bodies, internal reasoning, connector output, or the
+full analysis JSON in the response. The files are the detailed handoff; this
+block is what the main conversation or calling automation consumes.
